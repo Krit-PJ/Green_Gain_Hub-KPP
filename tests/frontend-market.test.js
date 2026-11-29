@@ -7,7 +7,7 @@ const js = fs.readFileSync(path.join(front, 'assets', 'market.js'), 'utf8');
 const css = fs.readFileSync(path.join(front, 'assets', 'market.css'), 'utf8');
 new vm.Script(js, { filename: 'frontend/assets/market.js' });
 
-assert(html.includes('assets/market.js?v=4.3.0') && html.includes('assets/market.css?v=4.3.0') && !html.includes('dashboard.js'), 'market assets 4.3.0, no dashboard.js');
+assert(html.includes('assets/market.js?v=4.4.0') && html.includes('assets/market.css?v=4.4.0') && !html.includes('dashboard.js'), 'market assets 4.4.0, no dashboard.js');
 assert(html.includes("document.getElementById('marketPage')?.classList.add('hidden');"), 'signing in hides the market page');
 assert(['mkMats', 'mkSide', 'mkDistrict', 'mkNear', 'mkMap', 'mkList', 'mkStats', 'mkView', 'mkDistWrap', 'mkDistTable'].every((id) => html.includes(`id="${id}"`)), 'board controls');
 
@@ -31,8 +31,14 @@ assert(css.includes('@media (max-width: 899px)') && css.includes('[data-view="li
 
 console.log('PASS: 3.0.0 market front page — per province; — key numbers, material cards, timing, districts');
 
-// 4.3.0: material cards and list items show the declared area (ไร่); the tonnage estimate stays in the estimate tile, district table and reports
-assert(js.includes("const sellBig = s.plots ? `${fmt(s.areaRai, 0)} <small>ไร่</small>` : '–';") && !/sellBig[^\n]*ตัน/.test(js), '4.3.0 card shows ไร่, not ตัน');
-assert(!/'ประมาณ ' \+ fmt\(v\.ton/.test(js), '4.3.0 list items carry no tonnage estimate');
-assert(css.includes('.ggh-mk-board { grid-template-columns: minmax(0, 1fr); }'), '4.3.0 board stays inside the phone width');
-console.log('PASS 4.3.0 market card checks');
+// 4.4.0: material cards and list items show the declared area (ไร่); the tonnage estimate stays in the estimate tile, district table and reports
+assert(js.includes("const sellBig = s.plots ? `${fmt(s.areaRai, 0)} <small>ไร่</small>` : '–';") && !/sellBig[^\n]*ตัน/.test(js), '4.4.0 card shows ไร่, not ตัน');
+assert(!/'ประมาณ ' \+ fmt\(v\.ton/.test(js), '4.4.0 list items carry no tonnage estimate');
+assert(css.includes('.ggh-mk-board { grid-template-columns: minmax(0, 1fr); }'), '4.4.0 board stays inside the phone width');
+console.log('PASS 4.4.0 market card checks');
+// 4.4.0: wheel zoom after a click, labelled own / "you are here" pins, real-pin notice in legend and consent
+assert(js.includes("state.map.on('click', wheelOn)") && js.includes("addEventListener('mouseleave', wheelOff)") && js.includes('คลิกที่แผนที่เพื่อซูมด้วยล้อเมาส์'), '4.4.0 wheel zoom after a click');
+assert(js.includes('ggh-mk-me') && !js.includes("bindTooltip('ตำแหน่งของคุณ')") && js.includes('v.crops'), '4.4.0 me pin + crop and area');
+assert(html.includes('ggh-mine') && html.includes('ใช้วัดระยะ') && !html.includes("bindPopup('ตำแหน่งที่เลือก')"), '4.4.0 own point uses the role icon');
+assert(html.includes('แสดงบนแผนที่ตลาดหน้าแรกซึ่งบุคคลทั่วไปเปิดดูได้') && !html.includes('ตำแหน่งบนแผนที่เป็นพื้นที่โดยประมาณ'), '4.4.0 consent and legend say pins are real');
+console.log('PASS 4.4.0 map checks');

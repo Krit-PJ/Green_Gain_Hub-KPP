@@ -31,9 +31,9 @@ sheets.buyers.rows.push(
   B('b005', 16.0815, 99.7724, 'อื่นๆ', 18, '8', 'Active', '', 'ซังข้าวโพด'));
 
 let p = get({ api: 'v1', endpoint: 'market' });
-check(p.ok && p.apiVersion === '4.3.0' && p.data.ok, 'market endpoint answers');
+check(p.ok && p.apiVersion === '4.4.0' && p.data.ok, 'market endpoint answers');
 const d = p.data;
-check(d.gridDeg === 0.05 && d.gridKm === 5.6, 'grid ~5.5 km');
+check(d.exactPins === true && d.gridDeg === 0, '4.4.0: real pins, no grid');
 const g = Object.fromEntries(d.groups.map((x) => [x.key, x]));
 check(g.rice.sell.plots === 2 && g.rice.sell.readyPlots === 1 && g.rice.sell.areaRai === 30.5, 'rice listings: open + coordinates only, ready = harvested or ≤15 days');
 check(g.rice.buy.buyers === 2 && g.rice.buy.priceMin === 25 && g.rice.buy.priceMax === 30 && g.rice.buy.capacityTonPerDay === 60, 'rice buyers: active only, price range, capacity');
@@ -51,15 +51,15 @@ check(g.cassava.sell.timing.now.plots === 0 && g.cassava.sell.timing.now.ton !==
 check(Array.isArray(d.districts) && d.districts.length === 11 && d.districts.every((x) => x.code && x.districtName && !x.geometry), 'all 11 districts listed, no geometry');
 check(d.notes.timing && /30 วัน/.test(d.notes.timing), 'timing note');
 
-/* privacy: cell centres only, no names / phones / real coordinates anywhere in the payload */
+/* 4.4.0 (owner's decision): real pins with crop type and area — still no names, phones or record ids */
 const body = JSON.stringify(d);
-check(!/ชื่อf00|ร้านb00|0811111|0822222/.test(body), 'no names or phones');
-check(!body.includes('16.2483') && !body.includes('99.8358') && !body.includes('16.0759'), 'no real coordinates');
-const riceCell = d.cells.find((c) => c.sell.rice);
-check(riceCell.sell.rice.plots === 2 && riceCell.lat === 16.225 && riceCell.lng === 99.825, 'two nearby plots share one cell; centre is published');
-check(riceCell.sell.rice.nextHarvest && riceCell.district, 'next harvest date for the not-yet-ready plot; district name attached');
-const buyCell = d.cells.find((c) => c.buy.rice);
-check(buyCell.buy.rice.buyers === 2 && buyCell.buy.rice.afterHarvestDays === 3, 'buyers in one cell merged; shortest days after harvest');
+check(!/ชื่อf00|ร้านb00|0811111|0822222|"f00|"b00/.test(body), 'no names, phones or record ids');
+const p1 = d.cells.find((c) => c.lat === 16.2483 && c.lng === 99.8358), p2 = d.cells.find((c) => c.lat === 16.2491 && c.lng === 99.8361);
+check(p1 && p2 && p1 !== p2, 'two nearby plots keep their own real pins');
+check(p1.sell.rice.plots === 1 && p1.sell.rice.crops['ข้าวนาปี'] === 20 && p2.sell.rice.crops['ข้าวนาปรัง'] === 10.5, 'crop type and area per pin');
+check(p2.sell.rice.nextHarvest && p1.district, 'next harvest date for the not-yet-ready plot; district name attached');
+const bA = d.cells.find((c) => c.lat === 16.0759 && c.buy.rice), bB = d.cells.find((c) => c.lat === 16.0761 && c.buy.rice);
+check(bA && bB && bA.buy.rice.buyers === 1 && bB.buy.rice.afterHarvestDays === 3, 'each buy point at its own real pin');
 
 /* cached, and a saved listing clears the cache */
 sheets.farmers.rows.push(F('f007', 'มันสำปะหลัง', day(0), '8 ไร่', 16.3, 99.7));

@@ -51,7 +51,7 @@ check(d.provinces.find((x) => x.code === '50').plots === 1 && d.provinces.find((
 const c = get({ api: 'v1', endpoint: 'market', province: '50' }).data;
 check(c.provinceCode === '50' && c.province === 'เชียงใหม่' && c.totals.plots === 1 && c.totals.buyers === 1 && c.districts.length > 20, 'Chiang Mai market');
 check(c.cells.every((x) => x.lat > 18), 'no Kamphaeng Phet cell in Chiang Mai');
-check(!JSON.stringify(c).includes('18.7883'), 'still no real coordinates');
+check(JSON.stringify(c).includes('18.7883') && !/0[0-9]{9}/.test(JSON.stringify(c.cells)), '4.4.0: real pin, no phone numbers');
 
 /* a new plot saved in Chiang Mai clears that province's cache */
 const login = get({ action: 'rpc', method: 'loginServer', args: JSON.stringify([{ username: '0810000002' }]), callback: '' });   // 3.3.0: phone only

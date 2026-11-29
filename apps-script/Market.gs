@@ -2,10 +2,11 @@
  * Green Gain Hub 2.5.0 — public matching map (หน้าแรกสำหรับเกษตรกรและผู้รับซื้อ)
  *
  * Shows where agricultural residue is offered and where it is bought, per material, so a farmer can see
- * "who buys my straw near me" and a buyer can see "where is the straw". Public = aggregate only:
- *   - points are grouped into a grid of MARKET_GRID_DEG degrees (about 5.5 km); the cell centre is published,
- *     never the real coordinate, name or phone
- *   - exact pins, names and phone numbers stay in the signed-in market (getMatchingDataServer, unchanged)
+ * "who buys my straw near me" and a buyer can see "where is the straw".
+ *   - 4.4.0 (owner's decision, 29 Nov 2026): each plot / buy point is published at its REAL pin with crop type and area
+ *     (buyers: materials, price, capacity) — never a name, phone or record id. Points on the exact same pin share one
+ *     entry. Before 4.4.0 points were grouped into a ~5.5 km grid (MARKET_GRID_DEG) and only the cell centre was shown.
+ *   - names and phone numbers stay in the signed-in market (getMatchingDataServer, unchanged)
  * Material groups follow Balance.gs (rice / sugarcane / maize / cassava / other) so the map, the balance
  * table and the GHG settings speak the same language.
  *
@@ -147,7 +148,6 @@ function marketGroupOfListing_(crop, material) {
 }
 
 function buildMarketPublic_(now, provinceCode) {
-  const G = MARKET_GRID_DEG;
   const province = provinceCode || DEFAULT_PROVINCE_CODE;
   const districts = marketDistricts_(province);
   const dName = {}; districts.forEach(function (d) { dName[d.code] = d.name; });
@@ -183,12 +183,10 @@ function buildMarketPublic_(now, provinceCode) {
       sell: { plots: 0, readyPlots: 0, areaRai: 0, timing: marketEmptyTiming_() }, buy: { buyers: 0, capacityTonPerDay: 0, priceMin: null, priceMax: null } };
   });
   const cells = {};
+  // 4.4.0: one entry per real pin (5 decimals ≈ 1 m); the id is a running number, never a record id
   const cellOf = function (lat, lng, district) {
-    const i = Math.floor(lat / G), j = Math.floor(lng / G), k = i + ':' + j;
-    if (!cells[k]) {
-      const cLat = (i + 0.5) * G, cLng = (j + 0.5) * G;
-      cells[k] = { id: k, lat: round_(cLat, 4), lng: round_(cLng, 4), district: district || '', districtName: dName[district] || '', sell: {}, buy: {} };
-    }
+    const k = round_(lat, 5) + ':' + round_(lng, 5);
+    if (!cells[k]) cells[k] = { id: 'p' + (Object.keys(cells).length + 1), lat: round_(lat, 5), lng: round_(lng, 5), district: district || '', districtName: dName[district] || '', sell: {}, buy: {} };
     return cells[k];
   };
   // 4.3.0: prices are kept per unit (priceByUnit.rai / .ton / .bale = {min, max}); priceMin/priceMax stay บาท/ไร่ only
@@ -223,8 +221,10 @@ function buildMarketPublic_(now, provinceCode) {
     const dr = distRow(dc);
     if (dr) { const ds = dr.sell[g] || (dr.sell[g] = { plots: 0, areaRai: 0, sellers: {} }); ds.plots++; ds.areaRai += area; ds.sellers[owner] = true; dr.sellers[owner] = true; }
     const gs = groupSellers[g] || (groupSellers[g] = {}); gs[owner] = true;
-    const s = c.sell[g] || (c.sell[g] = { plots: 0, readyPlots: 0, areaRai: 0, nextHarvest: null });
+    const s = c.sell[g] || (c.sell[g] = { plots: 0, readyPlots: 0, areaRai: 0, nextHarvest: null, crops: {} });
     s.plots++; s.areaRai += area; if (ready) s.readyPlots++;
+    const crop = text_(r[5]) || material || 'ไม่ระบุ';   // 4.4.0: crop type + area of the plot(s) on this pin
+    s.crops[crop] = round_((s.crops[crop] || 0) + area, 2);
     if (!ready && harvest) { const iso = dateInput_(harvest); if (!s.nextHarvest || iso < s.nextHarvest) s.nextHarvest = iso; }
     const t = groups[g].sell; t.plots++; t.areaRai += area; if (ready) t.readyPlots++;
     const tb = t.timing[marketTimingOf_(days)]; tb.plots++; tb.areaRai += area;
@@ -295,7 +295,7 @@ function buildMarketPublic_(now, provinceCode) {
     });
   const provinces = Object.keys(activity).map(function (k) { return { code: k, plots: activity[k].plots, buyers: activity[k].buyers }; });
   return {
-    ok: true, generatedAt: now.toISOString(), province: provinceName, provinceCode: province, gridDeg: G, gridKm: round_(G * 111, 1), readyDays: MARKET_READY_DAYS,
+    ok: true, generatedAt: now.toISOString(), province: provinceName, provinceCode: province, gridDeg: 0, gridKm: 0, exactPins: true, readyDays: MARKET_READY_DAYS,
     groups: groupList, cells: cellList,
     districts: districts.map(function (d) { return { code: d.code, districtName: d.name }; }),
     byDistrict: districtList, provinces: provinces,
@@ -304,8 +304,8 @@ function buildMarketPublic_(now, provinceCode) {
       areaRai: round_(sum(function (g) { return g.sell.areaRai; }), 2), ton: round_(sum(function (g) { return g.sell.ton || 0; }), 1),
       buyers: sum(function (g) { return g.buy.buyers; }), capacityTonPerDay: round_(sum(function (g) { return g.buy.capacityTonPerDay; }), 1) },
     notes: {
-      privacy: 'แสดงเป็นช่องพื้นที่ประมาณ ' + round_(G * 111, 1) + ' กม. ไม่มีชื่อ เบอร์โทร หรือพิกัดจริง — ดูตำแหน่งและติดต่อได้หลังเข้าสู่ระบบ',
-      price: 'ราคาเป็นบาทต่อไร่ ตามที่ผู้รับซื้อระบุ',
+      privacy: 'แสดงตำแหน่งจริงของแปลงและจุดรับซื้อ พร้อมชนิดพืชและขนาดพื้นที่ — ไม่มีชื่อหรือเบอร์โทร ดูข้อมูลติดต่อได้หลังเข้าสู่ระบบ',
+      price: 'ราคาตามหน่วยที่ผู้รับซื้อระบุ (บาท/ไร่ · บาท/ตัน · บาท/ก้อน)',
       timing: 'ช่วงเวลานับจากวันเก็บเกี่ยวที่เกษตรกรระบุ: เก็บเกี่ยวแล้ว (พร้อมขายตอนนี้) · ภายใน 30 วัน · 31–90 วัน',
       listing: rule.days ? 'แสดงแปลงจนถึง ' + rule.days + ' วันหลังวันเก็บเกี่ยว (เกษตรกรกด "ยังมีวัสดุอยู่" เพื่อแสดงต่อได้)' : 'แสดงทุกแปลงที่ประกาศขาย',
       ton: 'ชีวมวลประมาณจากพื้นที่ × อัตราวัสดุเหลือใช้ต่อไร่ของพืช (ตั้งค่าในหน้าเจ้าหน้าที่)'

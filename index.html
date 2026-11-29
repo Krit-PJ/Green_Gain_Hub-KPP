@@ -17,7 +17,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link rel="stylesheet" href="assets/dashboard.css?v=4.2.0">
-  <link rel="stylesheet" href="assets/market.css?v=4.3.0">
+  <link rel="stylesheet" href="assets/market.css?v=4.4.0">
   <link rel="stylesheet" href="assets/record.css?v=4.3.0">
 
   <style>
@@ -126,7 +126,8 @@
             <div class="ggh-mk-legend" aria-label="คำอธิบายสัญลักษณ์">
               <span><i class="ggh-mk-key is-buy" aria-hidden="true"><i class="fa-solid fa-truck"></i></i>จุดรับซื้อ</span>
               <span><i class="ggh-mk-key is-sell" aria-hidden="true"><i class="fa-solid fa-wheat-awn"></i></i>วัสดุพร้อมขาย</span>
-              <span class="ggh-mk-legend-note" id="mkPrivacy">ตำแหน่งบนแผนที่เป็นพื้นที่โดยประมาณ ไม่ใช่ตำแหน่งจริง</span>
+              <span><i class="ggh-mk-key is-me" aria-hidden="true"><i class="fa-solid fa-person"></i></i>ตำแหน่งของคุณ</span>
+              <span class="ggh-mk-legend-note" id="mkPrivacy">แสดงตำแหน่งจริงของแปลงและจุดรับซื้อ พร้อมชนิดพืชและขนาดพื้นที่ — ไม่มีชื่อหรือเบอร์โทร</span>
             </div>
           </div>
           <div class="ggh-mk-list" id="mkList" aria-live="polite"></div>
@@ -394,7 +395,8 @@
             <p><strong>๒.</strong> จัดทำฐานข้อมูล ประมวลผล วิเคราะห์ข้อมูลสถิติเพื่อใช้ในการจัดตั้งศูนย์กลางการสร้างมูลค่าเพิ่มวัสดุเหลือใช้ทางการเกษตร <strong>(Green Gain Hub)</strong> ขึ้นในพื้นที่โดย Hub เหล่านี้จะทำหน้าที่เป็น ศูนย์กลางการรวบรวม การแปรรูปเบื้องต้น และการรับซื้อ วัสดุเหลือใช้จากเกษตรกรเพื่อป้อนเข้าสู่ระบบตลาดหมุนเวียนอย่างมีประสิทธิภาพและนำไปเผยแพร่บนแพลตฟอร์มระบบของกรมส่งเสริมการเกษตรหรือแพลตฟอร์มอื่นๆ ที่เกี่ยวข้อง สำหรับให้เกษตรกรหรือประชาชนทั่วไปได้เข้าถึงข้อมูลของท่าน</p>
             <p>ทั้งนี้ ก่อนการแสดงเจตนา ข้าพเจ้าได้อ่านรายละเอียดจากเอกสารชี้แจงข้อมูล หรือได้รับคำอธิบายจากกรมส่งเสริมการเกษตร ถึงวัตถุประสงค์ในการเก็บรวบรวม ใช้หรือเปิดเผย (“ประมวลผล”) ข้อมูลส่วนบุคคล และมีความเข้าใจดีแล้ว</p>
             <p>ข้าพเจ้าให้ความยินยอมหรือปฏิเสธไม่ให้ความยินยอมในเอกสารนี้ด้วยความสมัครใจ ปราศจาก การบังคับ หรือชักจูง และข้าพเจ้าทราบว่าข้าพเจ้าสามารถถอนความยินยอมนี้เสียเมื่อใดก็ได้ เว้นแต่ในกรณี มีข้อจำกัดสิทธิ ตามกฎหมายหรือยังมีสัญญาระหว่างข้าพเจ้ากับกรมส่งเสริมการเกษตร ที่ให้ประโยชน์ แก่ข้าพเจ้าอยู่</p>
-            <p><strong>๓.</strong> ใช้เบอร์โทรและชื่อเพื่อยืนยันตัวตนและตรวจสอบการเข้าใช้งาน <strong>Green Gain Hub เท่านั้น</strong> ไม่ใช้เป็นบัญชีของระบบอื่น ข้าพเจ้าในฐานะเจ้าของข้อมูลรับผิดชอบความถูกต้องของข้อมูลที่ให้ไว้ ระบบปกป้องข้อมูลตามขอบเขตที่กระทำได้</p>
+            <p><strong>๓.</strong> <b>ตำแหน่งแปลงหรือจุดรับซื้อ (พิกัดที่ปักหมุด) ชนิดพืช/วัสดุ และขนาดพื้นที่</b> จะแสดงบนแผนที่ตลาดหน้าแรกซึ่งบุคคลทั่วไปเปิดดูได้ ส่วน<b>ชื่อและเบอร์โทร</b>แสดงเฉพาะผู้ที่ลงทะเบียนในระบบแล้วเท่านั้น</p>
+            <p><strong>๔.</strong> ใช้เบอร์โทรและชื่อเพื่อยืนยันตัวตนและตรวจสอบการเข้าใช้งาน <strong>Green Gain Hub เท่านั้น</strong> ไม่ใช้เป็นบัญชีของระบบอื่น ข้าพเจ้าในฐานะเจ้าของข้อมูลรับผิดชอบความถูกต้องของข้อมูลที่ให้ไว้ ระบบปกป้องข้อมูลตามขอบเขตที่กระทำได้</p>
           </details>
           <label class="ggh-consent-check"><input type="checkbox" id="pdpaCheck" name="consent"> ข้าพเจ้ายินยอมให้ข้อมูลส่วนบุคคลตามเอกสารแสดงความยินยอมข้างต้น</label>
           <div class="ggh-dmsg" id="hubRegMsg" role="alert"></div>
@@ -423,10 +425,10 @@
     </div>
   </footer>
 
-  <script src="assets/config.js?v=4.3.0"></script>
+  <script src="assets/config.js?v=4.4.0"></script>
   <script src="assets/api-client.js?v=4.2.0"></script>
   <script src="assets/province.js?v=4.2.0"></script>
-  <script src="assets/market.js?v=4.3.0" defer></script>
+  <script src="assets/market.js?v=4.4.0" defer></script>
   <script>
     const MATERIAL_TYPES = ['ฟางข้าว','ใบอ้อย','ซังข้าวโพด','เหง้ามันสำปะหลัง','อื่นๆ'];
     const CROP_MATERIAL_MAP = Object.freeze({
@@ -1319,7 +1321,13 @@
           mainMap.removeLayer(mapMarkers['user']);
         }
 
-        mapMarkers['user'] = L.circleMarker([lat, lng], { radius: 8, color: '#fff', weight: 2, fillColor: '#2563eb', fillOpacity: 1 }).addTo(mainMap).bindPopup('ตำแหน่งที่เลือก');
+        // 4.4.0: the point distances are measured from = MY plot / buy point, drawn with my role's icon and a blue ring
+        const mineBuy = currentUser && currentUser.role === 'buyer';
+        const mineNo = (typeof REC !== 'undefined' && REC.sel >= 1) ? REC.sel : 1;   // REC.sel is 1-based
+        const mineText = (mineBuy ? 'จุดรับซื้อของฉัน (จุดรับซื้อที่ ' : 'แปลงของฉัน (แปลงเพาะปลูกที่ ') + mineNo + ') · ใช้วัดระยะ';
+        mapMarkers['user'] = L.marker([lat, lng], { zIndexOffset: 600, title: mineText, icon: L.divIcon({ className: 'ggh-mine-icon', iconSize: [44, 44], iconAnchor: [22, 22],
+          html: `<span class="ggh-mine ${mineBuy ? 'is-buy' : 'is-sell'}"><i class="fa-solid ${mineBuy ? 'fa-truck' : 'fa-wheat-awn'}" aria-hidden="true"></i></span>` }) })
+          .addTo(mainMap).bindTooltip(mineText, { direction: 'top', offset: [0, -20] }).bindPopup(mineText);
         mainMap.setView([lat, lng], 9);
 
         loadMatchingData(lat, lng);

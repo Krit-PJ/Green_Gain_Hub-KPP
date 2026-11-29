@@ -5,7 +5,7 @@
  *   see all). The district table lists every district of the province (area, sellers, biomass, buyers) from byDistrict.
  *   District outlines come from geo/p/<code>.json (same boundary files as the server).
  *
- * ?api=v1&endpoint=market gives grid cells (~5.5 km) with residue offered (sell) and bought (buy) per material.
+ * ?api=v1&endpoint=market gives every plot / buy point at its real pin (4.4.0; ~5.5 km grid before) with residue offered (sell) and bought (buy) per material.
  * Public = aggregate only: cell centres, counts, area, price range — no names, phones or real coordinates.
  * Exact pins and phone numbers are in the signed-in market (unchanged), reached through the two doors.
  *
@@ -207,8 +207,10 @@
       match = n ? `มี${esc(label(g))}พร้อมขาย${n.d ? ' ห่าง ' + kmText(n.d) : 'ในพื้นที่นี้'} (${fmt(n.c.sell[g].areaRai, 1)} ไร่)` : '';
       door = `<button type="button" class="ggh-mk-cta is-sell" data-door="login" data-role="farmer">ดูเบอร์และตำแหน่ง (ผู้ขาย)</button>`;
     } else {
-      head = `${esc(label(g))} ${fmt(v.plots)} แปลง · ${fmt(v.areaRai, 1)} ไร่`;
-      facts = [v.readyPlots ? 'พร้อมขาย ' + fmt(v.readyPlots) + ' แปลง' : '',
+      // 4.4.0: real pin — crop type and area of the plot(s) here
+      const crops = v.crops ? Object.keys(v.crops).map((k) => `${esc(k)} ${fmt(v.crops[k], 1)} ไร่`).join(' · ') : '';
+      head = crops ? `${crops}${v.plots > 1 ? ` <small>(${fmt(v.plots)} แปลง)</small>` : ''}` : `${esc(label(g))} ${fmt(v.plots)} แปลง · ${fmt(v.areaRai, 1)} ไร่`;
+      facts = [crops ? esc(label(g)) : '', v.readyPlots ? 'พร้อมขาย ' + fmt(v.readyPlots) + ' แปลง' : '',
         v.nextHarvest ? 'แปลงถัดไปเก็บเกี่ยว ' + thDate(v.nextHarvest) : ''].filter(Boolean).join(' · ');
       const n = nearest(c, g, 'buy');
       match = n ? `ผู้รับซื้อ${esc(label(g))}${n.d ? 'ใกล้สุด ' + kmText(n.d) : 'ในพื้นที่นี้'} · ${priceText(n.c.buy[g])}` : `ยังไม่มีผู้รับซื้อ${esc(label(g))}ในรัศมี ${NEAR_KM} กม.`;
@@ -364,8 +366,17 @@
   function ensureMap() {
     if (state.map || !window.L || !$('mkMap')) return state.map;
     state.map = L.map('mkMap', { scrollWheelZoom: false, zoomSnap: 0.25 });
+    // 4.4.0: the mouse wheel zooms once the map is clicked; leaving the map gives the wheel back to the page
+    const wheelHint = L.control({ position: 'bottomleft' });
+    wheelHint.onAdd = () => { const d = L.DomUtil.create('div', 'ggh-mk-wheelhint'); d.textContent = 'คลิกที่แผนที่เพื่อซูมด้วยล้อเมาส์'; return d; };
+    if (window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches) wheelHint.addTo(state.map);
+    const wheelOn = () => { if (!state.map.scrollWheelZoom.enabled()) { state.map.scrollWheelZoom.enable(); state.map.getContainer().classList.add('is-wheel'); } };
+    const wheelOff = () => { state.map.scrollWheelZoom.disable(); state.map.getContainer().classList.remove('is-wheel'); };
+    state.map.on('click', wheelOn); state.map.on('focus', wheelOn);
+    state.map.getContainer().addEventListener('mouseleave', wheelOff);
+    state.map.on('blur', wheelOff);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 13, className: 'ggh-basemap',
+      maxZoom: 18, className: 'ggh-basemap',
       attribution: '&copy; OpenStreetMap contributors · ขอบเขตการปกครอง: ชุดข้อมูล Thailand Agri-Risk Map'
     }).addTo(state.map);
     state.map.setView([16.3, 99.6], 9);
@@ -400,7 +411,9 @@
         shown.push([c.lat, c.lng]);
       });
     });
-    if (state.me) L.circleMarker([state.me.lat, state.me.lng], { radius: 7, color: '#fff', weight: 2, fillColor: '#2563eb', fillOpacity: 1 }).bindTooltip('ตำแหน่งของคุณ').addTo(state.layer);
+    // 4.4.0: "you are here" (GPS from ใกล้ฉัน) is a labelled pin, not a bare blue dot
+    if (state.me) L.marker([state.me.lat, state.me.lng], { icon: L.divIcon({ className: 'ggh-mk-divicon', html: '<span class="ggh-mk-me" title="ตำแหน่งของคุณตอนนี้"><i class="fa-solid fa-person" aria-hidden="true"></i></span>', iconSize: [34, 34], iconAnchor: [17, 17] }), zIndexOffset: 500, title: 'ตำแหน่งของคุณตอนนี้' })
+      .bindTooltip('ตำแหน่งของคุณตอนนี้ (GPS) · ใช้วัดระยะ').addTo(state.layer);
     if (state.district && shown.length) map.fitBounds(shown, { padding: [40, 40], maxZoom: 11 });
   }
   function render() {
