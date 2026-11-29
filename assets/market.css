@@ -282,3 +282,14 @@
   .ggh-mk-dist-table thead th { font-size: .78rem; white-space: normal; }
   .ggh-mk-dist-table thead th small { white-space: normal; }
 }
+
+/* 4.4.0: wheel zoom after a click, "you are here" pin */
+.ggh-mk-wheelhint { margin: 0 0 8px 8px !important; padding: .3rem .6rem; border-radius: 8px; background: rgba(255,255,255,.94); border: 1px solid #c9d6cd; color: #2b3a30; font: 600 .82rem/1.3 'Sarabun', sans-serif; pointer-events: none; transition: opacity .2s; }
+#mkMap.is-wheel .ggh-mk-wheelhint { opacity: 0; }
+.ggh-mk-me { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #2563eb; color: #fff; border: 3px solid #fff; box-shadow: 0 0 0 3px rgba(37,99,235,.35), 0 2px 6px rgba(0,0,0,.3); font-size: 15px; }
+@media (prefers-reduced-motion: reduce) { .ggh-mk-wheelhint { transition: none; } }
+.ggh-mk-key.is-me { border-radius: 50%; background: #2563eb; color: #fff; box-shadow: 0 0 0 2px rgba(37,99,235,.3); }
+/* 4.4.0 แผนที่ & คู่ค้า: my own plot / buy point (distances are measured from it) */
+.ggh-mine { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; font-size: 18px; border: 3px solid #fff; box-shadow: 0 0 0 4px #2563eb, 0 3px 8px rgba(0,0,0,.3); }
+.ggh-mine.is-sell { background: var(--ggh-green, #1a7f37); color: #fff; }
+.ggh-mine.is-buy { border-radius: 12px; background: #fff7e6; color: var(--ggh-straw-ink, #7a5310); }
