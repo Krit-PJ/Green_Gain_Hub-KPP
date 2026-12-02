@@ -12,7 +12,7 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="stylesheet" href="assets/admin.css?v=4.2.0">
+  <link rel="stylesheet" href="assets/admin.css?v=4.4.1">
 </head>
 <body>
   <header class="ad-top">
@@ -98,6 +98,10 @@
           </figure>
           <figure class="ad-card ad-chart" id="adMaterialChart" aria-labelledby="adMaterialTitle">
             <figcaption><h2 id="adMaterialTitle">วัสดุเหลือใช้ทางการเกษตรที่ประกาศขาย</h2><p>ไร่ · แยกตามชนิดวัสดุ</p></figcaption>
+            <div class="ad-chart-body"></div>
+          </figure>
+          <figure class="ad-card ad-chart ad-chart-wide" id="adVisitChart" aria-labelledby="adVisitTitle">
+            <figcaption><h2 id="adVisitTitle">ผู้เข้าชมเว็บไซต์ 30 วันล่าสุด</h2><p id="adVisitSum">ครั้ง · ทั้งระบบ นับ 1 ครั้งต่อการเปิดใช้งาน</p></figcaption>
             <div class="ad-chart-body"></div>
           </figure>
         </div>
@@ -190,6 +194,6 @@
   <section id="print-report" aria-hidden="true"></section>
 
   <script src="assets/config.js?v=4.2.0"></script>
-  <script src="assets/admin.js?v=4.3.0"></script>
+  <script src="assets/admin.js?v=4.4.1"></script>
 </body>
 </html>

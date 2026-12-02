@@ -154,7 +154,7 @@
     $('adKpis').innerHTML = k('fa-user', x.usersFarmers, 'ราย', 'เกษตรกรที่ลงทะเบียน') + k('fa-store', x.usersBuyers, 'ราย', 'ผู้รับซื้อที่ลงทะเบียน') + k('fa-map-location-dot', x.plots, 'แปลง', 'แปลงบนตลาดวันนี้') +
       k('fa-vector-square', x.areaRai, 'ไร่', 'พื้นที่ประกาศขาย') + k('fa-weight-hanging', x.ton, 'ตัน', 'ชีวมวลที่คาดว่าจะได้', 'est') + k('fa-truck', x.buyers, 'จุด', 'จุดรับซื้อที่เปิดรับ') +
       k('fa-coins', x.potentialBaht, 'บาท', 'มูลค่าที่เป็นไปได้', 'est') + k('fa-hand-holding-dollar', x.salesBaht, 'บาท', 'รายได้จากการขายจริง');
-    chartData = { h: r.harvest || [], m: r.materials || [] }; drawHarvest(chartData.h); drawMaterials(chartData.m);
+    chartData = { h: r.harvest || [], m: r.materials || [], v: r.visits }; drawHarvest(chartData.h); drawMaterials(chartData.m); drawVisits(chartData.v);
     const pend = r.pendingAdmins || 0;
     $('adPendingBadge').textContent = pend; $('adPendingBadge').classList.toggle('hidden', !pend);
     $('adPendingAlert').classList.toggle('hidden', !pend);
@@ -194,7 +194,7 @@
       : `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
   };
   let chartData = null, chartTimer = 0;
-  window.addEventListener('resize', () => { clearTimeout(chartTimer); chartTimer = setTimeout(() => { if (chartData && state.view === 'overview') { drawHarvest(chartData.h); drawMaterials(chartData.m); } }, 200); });
+  window.addEventListener('resize', () => { clearTimeout(chartTimer); chartTimer = setTimeout(() => { if (chartData && state.view === 'overview') { drawHarvest(chartData.h); drawMaterials(chartData.m); drawVisits(chartData.v); } }, 200); });
   function drawHarvest(rows) {
     const fig = $('adHarvestChart'); const body = fig.querySelector('.ad-chart-body');
     const order = (m) => (m === 'done' ? '0' : m === 'none' ? 'z' : m);   // past-harvest first, undated last
@@ -214,6 +214,28 @@
           ${d === peak ? `<text class="ad-val" x="${cx}" y="${top - 6}" text-anchor="middle">${fmt(d.areaRai, 0)}</text>` : ''}
           <rect class="ad-hit" x="${L + band * i}" y="${T}" width="${band}" height="${H - T - B}" tabindex="0" aria-label="${esc(monthText(d.month))} ${fmt(d.areaRai, 0)} ไร่"/>
           <text class="ad-axis" x="${cx}" y="${H - 10}" text-anchor="middle">${esc(monthText(d.month))}</text></g>`; }).join('')}
+    </svg>`;
+    chartTip(fig);
+  }
+  /* 4.4.1: website visits — whole system, last 30 days, one series */
+  function drawVisits(v) {
+    const fig = $('adVisitChart'); if (!fig) return; const body = fig.querySelector('.ad-chart-body');
+    if (!v || !v.days) { body.innerHTML = '<p class="ad-chart-empty">ยังไม่มีข้อมูลผู้เข้าชม</p>'; return; }
+    $('adVisitSum').textContent = `วันนี้ ${fmt(v.today, 0)} · เดือนนี้ ${fmt(v.month, 0)} · ทั้งหมด ${fmt(v.total, 0)} ครั้ง — ทั้งระบบ นับ 1 ครั้งต่อการเปิดใช้งาน`;
+    const data = v.days;
+    const W = Math.max(300, Math.min(1100, body.clientWidth || 900)), H = 200, L = 40, R = 8, T = 18, B = 28;
+    const max = niceMax(Math.max(1, ...data.map((d) => d.visits)));
+    const band = (W - L - R) / data.length; const bw = Math.min(18, band * 0.62);
+    const y = (n) => T + (H - T - B) * (1 - n / max);
+    const dText = (k) => { const [yy, mm, dd] = k.split('-'); return `${Number(dd)} ${MONTHS[Number(mm) - 1]}`; };
+    const every = W < 520 ? 7 : 5;
+    body.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="ผู้เข้าชมเว็บไซต์ 30 วันล่าสุด วันนี้ ${fmt(v.today, 0)} ครั้ง">
+      ${[0, max / 2, max].filter((t) => Number.isInteger(t)).map((t) => `<line class="ad-grid" x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}"/><text class="ad-axis" x="${L - 6}" y="${y(t) + 4}" text-anchor="end">${tick(t)}</text>`).join('')}
+      ${data.map((d, i) => { const cx = L + band * i + band / 2; const top = y(d.visits);
+        return `<g class="ad-mark" data-tip="<b>${esc(dText(d.date))}</b>${fmt(d.visits, 0)} ครั้ง">
+          <path class="ad-bar" d="${barPath(cx - bw / 2, top, bw, y(0) - top)}"/>
+          <rect class="ad-hit" x="${L + band * i}" y="${T}" width="${band}" height="${H - T - B}" tabindex="0" aria-label="${esc(dText(d.date))} ${fmt(d.visits, 0)} ครั้ง"/>
+          ${(data.length - 1 - i) % every === 0 ? `<text class="ad-axis" x="${cx}" y="${H - 8}" text-anchor="middle">${esc(dText(d.date))}</text>` : ''}</g>`; }).join('')}
     </svg>`;
     chartTip(fig);
   }
