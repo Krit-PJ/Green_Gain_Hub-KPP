@@ -45,7 +45,7 @@
     opts = opts || {};
     const list = (await provinceIndex()).map((p) => ({ code: String(p.code), name: String(p.name) })).sort((a, b) => a.name.localeCompare(b.name, 'th'));
     const only = opts.only ? list.filter((p) => p.code === opts.only) : list;
-    sel.innerHTML = (opts.placeholder ? `<option value="">${esc(opts.placeholder)}</option>` : '') + (opts.all ? '<option value="ALL">ทุกจังหวัด (สรุปรายจังหวัด)</option>' : '') +
+    sel.innerHTML = (opts.placeholder ? `<option value="">${esc(opts.placeholder)}</option>` : '') + (opts.all ? `<option value="ALL">${esc(opts.allText || 'ทุกจังหวัด (สรุปรายจังหวัด)')}</option>` : '') +
       only.map((p) => `<option value="${esc(p.code)}">${esc(p.name)}</option>`).join('');
     if (opts.value) sel.value = opts.value;
     return list;
@@ -100,7 +100,7 @@
     $('adMeRole').textContent = me.roleLabel + (me.provinceName ? ' · จ.' + me.provinceName : ' · ทุกจังหวัด');
     document.querySelectorAll('[data-super]').forEach((el) => el.classList.toggle('hidden', !isSuper()));
     state.province = isSuper() ? (sessionStorage.getItem('ggh_admin_prov') || '62') : me.province;
-    await fillProvinceSelect($('adProvince'), { only: isSuper() ? '' : me.province, value: state.province });
+    await fillProvinceSelect($('adProvince'), { only: isSuper() ? '' : me.province, value: state.province, all: isSuper(), allText: 'ทุกจังหวัด' });   // 4.5.0
     $('adProvince').disabled = !isSuper();
     $('adScopeNote').textContent = isSuper() ? 'Super Admin เลือกจังหวัดที่ต้องการจัดการได้' : 'Admin จัดการได้เฉพาะจังหวัดที่ลงทะเบียน';
     show(location.hash.replace('#', '') || 'overview');
@@ -117,6 +117,12 @@
     $('adToday').textContent = new Date().toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   }
   $('adProvince').addEventListener('change', (e) => { state.province = e.target.value; sessionStorage.setItem('ggh_admin_prov', state.province); show(state.view); });
+  // 4.5.0: a province name in the "ทุกจังหวัด" table opens that province everywhere (picker, KPIs, charts, lists)
+  $('adOverviewTable').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-prov]'); if (!b || !isSuper()) return;
+    state.province = b.dataset.prov; $('adProvince').value = state.province; sessionStorage.setItem('ggh_admin_prov', state.province);
+    show('overview'); $('adProvince').focus();
+  });
   document.querySelectorAll('.ad-nav [data-view]').forEach((b) => b.addEventListener('click', () => show(b.dataset.view)));
   const LOADERS = { overview: loadOverview, users: loadUsers, farmers: () => loadRecords('farmers'), buyers: () => loadRecords('buyers'),
     reports: loadReports, admins: loadAdmins, settings: loadRule, log: loadLog, account: loadAccount };
@@ -127,7 +133,8 @@
     document.querySelectorAll('.ad-nav [data-view][aria-current]').forEach((b) => b.setAttribute('aria-current', 'page'));
     document.querySelectorAll('[data-panel]').forEach((p) => { const on = p.dataset.panel === view; p.classList.toggle('hidden', !on); p.classList.toggle('is-enter', on); });
     const name = ($('adProvince').selectedOptions[0] || {}).textContent || '';
-    document.querySelectorAll('[data-scope-name]').forEach((el) => { el.textContent = name; });
+    const scopeText = state.province === 'ALL' ? 'ทุกจังหวัด' : 'จังหวัด' + name;   // 4.5.0
+    document.querySelectorAll('[data-scope-name]').forEach((el) => { el.textContent = scopeText; });
     $('adProvince').closest('.ad-scopebar').classList.toggle('hidden', ['reports', 'admins', 'settings', 'log', 'account'].indexOf(view) >= 0);
     LOADERS[view]().catch((err) => fail(view, err));
   }
@@ -159,9 +166,18 @@
     $('adPendingBadge').textContent = pend; $('adPendingBadge').classList.toggle('hidden', !pend);
     $('adPendingAlert').classList.toggle('hidden', !pend);
     if (pend) $('adPendingAlert').innerHTML = `<i class="fa-solid fa-bell" aria-hidden="true"></i> มีคำขอเป็น Admin รออนุมัติ ${pend} รายการ — <a href="#admins" data-go="admins">ไปที่หน้าเจ้าหน้าที่</a>`;
-    $('adOverviewTable').innerHTML = table([{ key: 'name', label: 'อำเภอ' }, { key: 'farmers', label: 'เกษตรกรผู้ขาย (ราย)', num: 1 }, { key: 'plots', label: 'แปลง', num: 1 },
-      { key: 'areaRai', label: 'พื้นที่ (ไร่)', num: 1, d: 0 }, { key: 'ton', label: 'ชีวมวล ประมาณการ (ตัน)', num: 1, d: 0 }, { key: 'buyers', label: 'ผู้รับซื้อ (จุด)', num: 1 }, { key: 'salesBaht', label: 'รายได้จริง (บาท)', num: 1, d: 0 }],
-    r.areas, { empty: 'ยังไม่มีแปลงประกาศขายหรือจุดรับซื้อในจังหวัดนี้' });
+    // 4.5.0: "ทุกจังหวัด" — one row per province (77): with data first, the rest by province code; a name opens that province
+    const byP = r.scope && r.scope.by === 'province';
+    $('adAreaTitle').textContent = byP ? 'รายจังหวัด' : 'รายอำเภอ';
+    $('adAreaHelp').classList.toggle('hidden', !byP);
+    const n = (key, d) => ({ key, num: 1, d, html: (a) => (byP && !a.hasData ? '<span class="ad-nil">–</span>' : fmt(a[key], d)) });
+    const nameCol = byP
+      ? { key: 'name', label: 'จังหวัด', html: (a) => `<button type="button" class="ad-provlink${a.hasData ? '' : ' is-nil'}" data-prov="${esc(a.code)}"><span class="ad-provcode">${esc(a.code)}</span>${esc(a.name)}</button>` }
+      : { key: 'name', label: 'อำเภอ' };
+    const withData = byP ? r.areas.filter((a) => a.hasData).length : 0;
+    $('adOverviewTable').innerHTML = table([nameCol, Object.assign(n('farmers'), { label: 'เกษตรกรผู้ขาย (ราย)' }), Object.assign(n('plots'), { label: 'แปลง' }),
+      Object.assign(n('areaRai', 0), { label: 'พื้นที่ (ไร่)' }), Object.assign(n('ton', 0), { label: 'ชีวมวล ประมาณการ (ตัน)' }), Object.assign(n('buyers'), { label: 'ผู้รับซื้อ (จุด)' }), Object.assign(n('salesBaht', 0), { label: 'รายได้จริง (บาท)' })],
+    r.areas, { empty: 'ยังไม่มีแปลงประกาศขายหรือจุดรับซื้อในจังหวัดนี้', more: byP ? `มีข้อมูล ${withData} จังหวัด · ยังไม่มีข้อมูล ${r.areas.length - withData} จังหวัด` : '' });
   }
   /* 4.2.0 charts — one series each, single hue, SVG with a hover/focus tooltip per mark; the district table stays the table view */
   const MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
@@ -268,6 +284,7 @@
     $('adUsersTable').innerHTML = table([
       { key: 'name', label: 'ชื่อ', html: (u) => `<b>${esc(u.name)}</b><small>${esc(u.roleLabel)}</small>` },
       { key: 'phone', label: 'เบอร์โทร', html: (u) => `<a href="tel:${esc(u.key)}">${esc(u.phone)}</a>` },
+      ...(state.province === 'ALL' ? [{ key: 'provinceName', label: 'จังหวัด' }] : []),   // 4.5.0
       { key: 'records', label: 'แปลง/จุดรับซื้อ', num: 1 }, { key: 'createdAt', label: 'ลงทะเบียน' },
       { key: 'x', label: '', html: (u) => `<div class="ad-acts"><button type="button" class="ad-btn ad-btn-sm" data-user-edit="${esc(u.key)}">แก้ไข</button><button type="button" class="ad-btn ad-btn-sm ad-btn-danger" data-user-del="${esc(u.key)}">ลบ</button></div>` }
     ], r.rows, { empty: 'ไม่พบผู้ใช้', more: r.total > r.rows.length ? `แสดง ${r.rows.length} จาก ${r.total} ราย — ค้นหาเพื่อกรอง` : `${r.total} ราย` });
@@ -300,7 +317,7 @@
     const f = document.querySelector(`[data-records="${kind}"]`);
     loading(box);
     const r = await api('adminRecordsServer', { kind, province: state.province, q: f.q.value, showDeleted: f.showDeleted.checked });
-    const where = (x) => `${esc(x.location.subdistrict ? 'ต.' + x.location.subdistrict + ' ' : '')}${esc(x.location.district ? 'อ.' + x.location.district : '')}` +
+    const where = (x) => `${esc(x.location.subdistrict ? 'ต.' + x.location.subdistrict + ' ' : '')}${esc(x.location.district ? 'อ.' + x.location.district : '')}${state.province === 'ALL' && x.location.province ? ' จ.' + esc(x.location.province) : ''}` +   // 4.5.0: province when ทุกจังหวัด
       (x.lat && x.lng ? `<small><a href="https://www.google.com/maps?q=${encodeURIComponent(x.lat + ',' + x.lng)}" target="_blank" rel="noopener">เปิดแผนที่</a></small>` : '');
     const status = (x) => `<span class="ad-pill ${STATUS_CLS[x.status] || ''}">${esc(STATUS_TEXT[x.status] || x.status)}</span>` + (kind === 'farmers' && x.status === 'Open' ? `<small>${x.listed ? 'แสดงบนตลาด' : 'ไม่แสดง (เลยวันเก็บเกี่ยว)'}</small>` : '');
     const acts = (x) => `<div class="ad-acts"><select data-status-of="${esc(x.id)}" aria-label="เปลี่ยนสถานะ">${r.statuses.map((s) => `<option value="${s}"${s === x.status ? ' selected' : ''}>${esc(STATUS_TEXT[s] || s)}</option>`).join('')}</select></div>`;

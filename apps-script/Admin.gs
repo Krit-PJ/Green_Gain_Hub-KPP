@@ -253,8 +253,19 @@ function adminOverview_(input, s) {
   const scope = adminScope_(s, (input || {}).province, true);
   const rep = marketReport_(scope);
   const pending = s.role === 'super' ? dataRows_(sheetByName_('ggh_admins')).filter(function (r) { return text_(r[3]) === 'pending'; }).length : 0;
-  return { status: 'success', scope: rep.scope, summary: rep.summary, areas: rep.areas, materials: rep.materials, harvest: rep.harvest, listing: rep.listing, pendingAdmins: pending, generatedAt: rep.generatedAt,
+  return { status: 'success', scope: rep.scope, summary: rep.summary, areas: scope === 'ALL' ? adminAllProvinceAreas_(rep.areas) : rep.areas, materials: rep.materials, harvest: rep.harvest, listing: rep.listing, pendingAdmins: pending, generatedAt: rep.generatedAt,
     visits: adminVisits_() };   // 4.4.1: website visits (whole system, not per province)
+}
+/** 4.5.0 "ทุกจังหวัด": provinces with data first (largest area first, as marketReport_ sorts them),
+ *  then every province without data in province-code order (the same order as postal codes). */
+function adminAllProvinceAreas_(areas) {
+  const has = function (a) { return (a.plots || 0) + (a.buyers || 0) + (a.salesCount || 0) + (a.farmers || 0) > 0; };
+  const withData = areas.filter(has).map(function (a) { return Object.assign({}, a, { hasData: true }); });
+  const seen = {}; withData.forEach(function (a) { seen[String(a.code)] = true; });
+  const empty = geoProvinces_().filter(function (p) { return !seen[String(p.code)]; })
+    .sort(function (a, b) { return Number(a.code) - Number(b.code); })
+    .map(function (p) { return { code: String(p.code), name: p.name, hasData: false, farmers: 0, plots: 0, areaRai: 0, ton: 0, buyers: 0, salesBaht: 0, salesCount: 0 }; });
+  return withData.concat(empty);
 }
 function adminVisits_() {
   try {
@@ -270,7 +281,7 @@ function adminVisits_() {
 /* ------------------------------ users / plots / buyer points ------------------------------ */
 function adminUsers_(input, s) {
   input = input || {};
-  const scope = adminScope_(s, input.province, false);
+  const scope = adminScope_(s, input.province, true);   // 4.5.0: Super Admin may list every province
   const q = String(input.q || '').trim().toLowerCase();
   const counts = {};
   ['farmers', 'buyers'].forEach(function (k) {
@@ -352,7 +363,7 @@ const GADMIN_STATUS_SET = { farmers: ['Open', 'Closed', 'Sold', 'Deleted'], buye
 function adminRecords_(input, s) {
   input = input || {};
   const kind = input.kind === 'buyers' ? 'buyers' : 'farmers';
-  const scope = adminScope_(s, input.province, false);
+  const scope = adminScope_(s, input.province, true);   // 4.5.0: Super Admin may list every province
   const q = String(input.q || '').trim().toLowerCase();
   const showDeleted = !!input.showDeleted;
   const rule = marketHideRule_(), today = startOfDay_(new Date());

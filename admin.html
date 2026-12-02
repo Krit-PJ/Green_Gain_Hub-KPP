@@ -12,7 +12,7 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="stylesheet" href="assets/admin.css?v=4.4.1">
+  <link rel="stylesheet" href="assets/admin.css?v=4.5.0">
 </head>
 <body>
   <header class="ad-top">
@@ -87,7 +87,7 @@
       <section data-panel="overview">
         <header class="ad-hello">
           <h1 id="adHello">สวัสดี</h1>
-          <p><span id="adToday"></span> · ภาพรวมจังหวัด<span data-scope-name>-</span></p>
+          <p><span id="adToday"></span> · ภาพรวม<span data-scope-name>-</span></p>
         </header>
         <div class="ad-alert hidden" id="adPendingAlert"></div>
         <div class="ad-kpis" id="adKpis"></div>
@@ -105,19 +105,20 @@
             <div class="ad-chart-body"></div>
           </figure>
         </div>
-        <h2>รายอำเภอ</h2>
+        <h2 id="adAreaTitle">รายอำเภอ</h2>
+        <p class="ad-area-help hidden" id="adAreaHelp">แตะชื่อจังหวัดเพื่อดูภาพรวมของจังหวัดนั้น · จังหวัดที่มีข้อมูลเรียงตามพื้นที่ประกาศขาย ที่เหลือเรียงตามรหัสจังหวัด</p>
         <div class="ad-tablewrap" id="adOverviewTable"></div>
       </section>
 
       <section data-panel="users" class="hidden">
-        <h1>ผู้ใช้ (เกษตรกรและผู้รับซื้อ) จังหวัด<span data-scope-name>-</span></h1>
+        <h1>ผู้ใช้ (เกษตรกรและผู้รับซื้อ) <span data-scope-name>-</span></h1>
         <form class="ad-toolbar" id="adUsersSearch"><input name="q" type="search" placeholder="ค้นหาชื่อหรือเบอร์โทร"><button class="ad-btn" type="submit"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>ค้นหา</button></form>
         <p class="ad-privacy"><i class="fa-solid fa-lock" aria-hidden="true"></i>ข้อมูลส่วนบุคคล — ใช้เพื่องานส่งเสริมการซื้อขายเท่านั้น ระบบบันทึกทุกครั้งที่เปิดดู</p>
         <div class="ad-tablewrap" id="adUsersTable"></div>
       </section>
 
       <section data-panel="farmers" class="hidden">
-        <h1>แปลงประกาศขาย จังหวัด<span data-scope-name>-</span></h1>
+        <h1>แปลงประกาศขาย <span data-scope-name>-</span></h1>
         <div class="ad-filters" data-filters="farmers" role="group" aria-label="กรองตามสถานะ"></div>
         <form class="ad-toolbar" data-records="farmers"><input name="q" type="search" placeholder="ค้นหาชื่อ เบอร์ พืช วัสดุ อำเภอ"><label class="ad-check"><input type="checkbox" name="showDeleted">แสดงรายการที่ลบแล้ว</label><button class="ad-btn" type="submit"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>ค้นหา</button></form>
         <p class="ad-privacy"><i class="fa-solid fa-lock" aria-hidden="true"></i>มีเบอร์โทรและพิกัดจริง — ระบบบันทึกทุกครั้งที่เปิดดู</p>
@@ -125,7 +126,7 @@
       </section>
 
       <section data-panel="buyers" class="hidden">
-        <h1>จุดรับซื้อ จังหวัด<span data-scope-name>-</span></h1>
+        <h1>จุดรับซื้อ <span data-scope-name>-</span></h1>
         <div class="ad-filters" data-filters="buyers" role="group" aria-label="กรองตามสถานะ"></div>
         <form class="ad-toolbar" data-records="buyers"><input name="q" type="search" placeholder="ค้นหาชื่อ เบอร์ วัสดุ อำเภอ"><label class="ad-check"><input type="checkbox" name="showDeleted">แสดงรายการที่ลบแล้ว</label><button class="ad-btn" type="submit"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>ค้นหา</button></form>
         <p class="ad-privacy"><i class="fa-solid fa-lock" aria-hidden="true"></i>มีเบอร์โทรและพิกัดจริง — ระบบบันทึกทุกครั้งที่เปิดดู</p>
@@ -193,7 +194,7 @@
   <!-- A4 landscape print, the same layout as Agri-Risk Map Burning: header · map + legend + KPIs | full table · footer -->
   <section id="print-report" aria-hidden="true"></section>
 
-  <script src="assets/config.js?v=4.2.0"></script>
-  <script src="assets/admin.js?v=4.4.1"></script>
+  <script src="assets/config.js?v=4.5.0"></script>
+  <script src="assets/admin.js?v=4.5.0"></script>
 </body>
 </html>

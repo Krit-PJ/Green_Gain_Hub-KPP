@@ -49,7 +49,7 @@ check(post('adminOverviewServer', { province: '62' }, T).result.pendingAdmins ==
   const h = fe('admin.html'), j = fe('assets/admin.js');
   check(/name="nearKm" min="10" max="100"/.test(h) && /nearRadiusKm: Number\(e\.target\.nearKm\.value\)/.test(j), '4.2.0 settings form sends the partner radius');
   check(h.includes('id="adHarvestChart"') && h.includes('id="adMaterialChart"') && j.includes('function drawHarvest') && j.includes('function chartTip'), '4.2.0 dashboard charts with tooltips');
-  check((h.match(/class="ad-nav-group"/g) || []).length === 3 && h.includes('data-filters="farmers"') && h.includes('admin.js?v=4.4.1'), '4.2.0 grouped menu, filter pills, asset version'); }
+  check((h.match(/class="ad-nav-group"/g) || []).length === 3 && h.includes('data-filters="farmers"') && h.includes('admin.js?v=4.5.0'), '4.2.0 grouped menu, filter pills, asset version'); }
 check(post('adminSaveServer', { username: 'somchai.kpp', status: 'active' }, T).ok, 'approved');
 const A = post('adminLoginServer', { username: 'somchai.kpp', password: 'Admin12345' }).result;
 check(A.token && A.role === 'admin' && A.province === '62' && A.provinceName === 'กำแพงเพชร', 'Admin signs in, province 62');
@@ -67,6 +67,19 @@ check(r.province === '62' && r.rows.length === 2 && r.rows.every((u) => u.provin
 check(r.rows.find((u) => u.key === '0810000001').records === 2 && r.rows.find((u) => u.key === '0810000001').phone === '0810000001', 'records counted, phone shown');
 check(post('adminUsersServer', { province: '50' }, T).result.rows.length === 1, 'Super chooses any province');
 check(post('adminUsersServer', { province: 'ALL' }, A.token).result.province === '62', 'Admin asking ALL still gets own province');
+{ // 4.5.0: Super Admin "ทุกจังหวัด"
+  const all = post('adminUsersServer', { province: 'ALL' }, T).result;
+  check(all.province === 'ALL' && all.rows.length >= 2 && all.rows.some((u) => u.province === '50') && all.rows.some((u) => u.province === '62'), '4.5.0 Super lists users of every province');
+  check(post('adminRecordsServer', { kind: 'farmers', province: 'ALL' }, T).result.province === 'ALL', '4.5.0 Super lists plots of every province');
+  const ov = post('adminOverviewServer', { province: 'ALL' }, T).result;
+  const areas = ov.areas, firstNil = areas.findIndex((a) => !a.hasData);
+  check(ov.scope.by === 'province' && areas.length === 77, '4.5.0 overview ทุกจังหวัด has all 77 provinces: ' + areas.length);
+  check(firstNil > 0 && areas.slice(0, firstNil).every((a) => a.hasData) && areas.slice(firstNil).every((a) => !a.hasData), '4.5.0 provinces with data first');
+  const dataPart = areas.slice(0, firstNil), nil = areas.slice(firstNil);
+  check(dataPart.every((a, i) => i === 0 || dataPart[i - 1].areaRai >= a.areaRai), '4.5.0 provinces with data: largest area first');
+  check(nil.every((a, i) => i === 0 || Number(nil[i - 1].code) < Number(a.code)), '4.5.0 provinces without data: by province code');
+  check(post('adminOverviewServer', { province: 'ALL' }, A.token).result.scope.by === 'district', '4.5.0 Admin still gets own province districts');
+}
 bad(post('adminUserSaveServer', { phone: '0810000002', name: 'แก้ชื่อ' }, A.token), /นอกจังหวัด/, 'Admin cannot edit a user of another province');
 bad(post('adminUserSaveServer', { phone: '0810000001', name: 'x', provinceCode: '50' }, A.token), /ย้ายผู้ใช้/, 'Admin cannot move a user out');
 check(post('adminUserSaveServer', { phone: '0810000001', name: 'สมใจ ปลูกข้าว', role: 'farmer' }, A.token).ok && sheets.users.rows[1][3] === 'สมใจ ปลูกข้าว', 'Admin edits a user of own province');
