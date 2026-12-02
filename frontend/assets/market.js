@@ -485,11 +485,25 @@
     window.addEventListener('hashchange', route);
   }
 
+  /* 4.4.1: footer visit counter — counted once per browser session (sessionStorage), read-only after that.
+     The page stopped calling it in 2.6.0, so the totals had stood still. No IP or identifier is stored. */
+  function visitCounter() {
+    const el = $('visitCounter'); if (!el || !API_BASE) return;
+    const FLAG = 'ggh_visit_counted';
+    let counted = false;
+    try { counted = sessionStorage.getItem(FLAG) === '1'; } catch (e) { /* private mode: count every load */ }
+    getJson(apiUrl({ api: 'v1', endpoint: counted ? 'visits' : 'hit' })).then((p) => {
+      if (!p || !p.ok || !p.data) return;
+      try { sessionStorage.setItem(FLAG, '1'); } catch (e) { /* ignore */ }
+      ['today', 'month', 'total'].forEach((k) => { const b = el.querySelector(`[data-visit="${k}"]`); if (b) b.textContent = fmt(p.data[k]); });
+      el.hidden = false;
+    }).catch(() => { /* the counter never blocks the page */ });
+  }
   function init() {
     if (!$('marketPage')) return;
     route(); bind(); render();
     loadGeo(); renderProvincePicker();
-    load();
+    load(); visitCounter();
     /* 2.9.0 "ใช้งานอย่างไร": two tabs (sell / buy) — click, or arrow keys between them */
   (function howTabs() {
     const tabs = [document.getElementById('howTabSell'), document.getElementById('howTabBuy')];

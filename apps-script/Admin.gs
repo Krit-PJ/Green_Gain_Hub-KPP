@@ -253,7 +253,18 @@ function adminOverview_(input, s) {
   const scope = adminScope_(s, (input || {}).province, true);
   const rep = marketReport_(scope);
   const pending = s.role === 'super' ? dataRows_(sheetByName_('ggh_admins')).filter(function (r) { return text_(r[3]) === 'pending'; }).length : 0;
-  return { status: 'success', scope: rep.scope, summary: rep.summary, areas: rep.areas, materials: rep.materials, harvest: rep.harvest, listing: rep.listing, pendingAdmins: pending, generatedAt: rep.generatedAt };
+  return { status: 'success', scope: rep.scope, summary: rep.summary, areas: rep.areas, materials: rep.materials, harvest: rep.harvest, listing: rep.listing, pendingAdmins: pending, generatedAt: rep.generatedAt,
+    visits: adminVisits_() };   // 4.4.1: website visits (whole system, not per province)
+}
+function adminVisits_() {
+  try {
+    const c = visitCounts_(false);
+    const daily = visitDaily_();
+    const byDay = {}; daily.forEach(function (d) { byDay[d.date] = (byDay[d.date] || 0) + d.visits; });
+    const days = [];
+    for (let i = 29; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); const k = visitDay_(d); days.push({ date: k, visits: byDay[k] || 0 }); }
+    return { today: c.today, month: c.month, total: c.total, days: days };
+  } catch (err) { return null; }
 }
 
 /* ------------------------------ users / plots / buyer points ------------------------------ */
